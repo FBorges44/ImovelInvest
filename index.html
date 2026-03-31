@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImóvelInvest — Análise de Ativos Imobiliários</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #090c10;
+  --surface: #10141a;
+  --surface2: #171c24;
+  --surface3: #1d2330;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e4e8f0;
+  --text-dim: #7a8494;
+  --text-muted: #4a5568;
+  --accent: #c8a96e;
+  --accent-dim: rgba(200,169,110,0.15);
+  --accent2: #5c8fff;
+  --buy: #2dd4a0;
+  --buy-dim: rgba(45,212,160,0.1);
+  --sell: #f05c6b;
+  --sell-dim: rgba(240,92,107,0.1);
+  --caution: #f5a623;
+  --caution-dim: rgba(245,166,35,0.1);
+  --neutral: #7b8fa6;
+  --neutral-dim: rgba(123,143,166,0.1);
+  --watch: #5c8fff;
+  --watch-dim: rgba(92,143,255,0.1);
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Sora', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─── Grid background ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Radial glow top */
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  height: 400px;
+  background: radial-gradient(ellipse, rgba(200,169,110,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+/* ─── Header ─── */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: 1px solid var(--border);
+  background: rgba(9,12,16,0.88);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 0;
+}
+
+.logo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.logo-word {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.55rem;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.logo-word em {
+  color: var(--accent);
+  font-style: normal;
+}
+
+.logo-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.live-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid rgba(45,212,160,0.25);
+  background: rgba(45,212,160,0.06);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--buy);
+  letter-spacing: 0.12em;
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--buy);
+  animation: blink 2.5s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.synthetic-badge {
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid rgba(200,169,110,0.25);
+  background: rgba(200,169,110,0.06);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--accent);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ─── Hero ─── */
+.hero {
+  padding: 72px 0 52px;
+  text-align: center;
+  position: relative;
+}
+
+.hero-kicker {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.22em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  opacity: 0.85;
+}
+
+.hero h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(2.8rem, 6vw, 5rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  margin-bottom: 22px;
+  background: linear-gradient(150deg, #fff 0%, #d4c4a0 40%, var(--accent) 70%, #b8864a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero h1 em {
+  font-style: italic;
+}
+
+.hero-sub {
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  max-width: 520px;
+  margin: 0 auto 44px;
+  line-height: 1.75;
+  font-weight: 300;
+}
+
+/* ─── Search Panel ─── */
+.search-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 28px;
+  margin-bottom: 36px;
+  position: relative;
+  overflow: hidden;
+}
+
+.search-panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(200,169,110,0.4), transparent);
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+select, input[type="text"] {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'Sora', sans-serif;
+  font-size: 0.84rem;
+  padding: 11px 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  width: 100%;
+}
+
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a5568' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+
+select:focus, input:focus {
+  border-color: rgba(200,169,110,0.5);
+  box-shadow: 0 0 0 3px rgba(200,169,110,0.1);
+}
+
+.btn-analyze {
+  padding: 11px 26px;
+  border-radius: 10px;
+  border: none;
+  background: var(--accent);
+  color: #080b0f;
+  font-family: 'Sora', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.btn-analyze:hover {
+  background: #d4b87c;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 28px rgba(200,169,110,0.28);
+}
+
+.btn-analyze:active { transform: translateY(0); }
+
+.quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+
+.quick-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+  margin-right: 4px;
+}
+
+.chip {
+  padding: 5px 13px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.06em;
+}
+
+.chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.chip.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+/* ─── Dashboard ─── */
+#dashboard { display: none; animation: fadeUp 0.4s ease both; }
+#dashboard.show { display: block; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Signal Banner ─── */
+.signal-banner {
+  border-radius: 16px;
+  padding: 28px 32px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  border: 1px solid;
+  position: relative;
+  overflow: hidden;
+}
+
+.signal-banner::after {
+  content: '';
+  position: absolute;
+  right: -60px; top: -60px;
+  width: 240px; height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, currentColor 0%, transparent 70%);
+  opacity: 0.04;
+}
+
+.sb-buy  { border-color: rgba(45,212,160,0.32); background: rgba(45,212,160,0.05); color: var(--buy); }
+.sb-watch { border-color: rgba(92,143,255,0.32); background: rgba(92,143,255,0.05); color: var(--watch); }
+.sb-neutral { border-color: rgba(123,143,166,0.32); background: rgba(123,143,166,0.05); color: var(--neutral); }
+.sb-caution { border-color: rgba(245,166,35,0.32); background: rgba(245,166,35,0.05); color: var(--caution); }
+.sb-sell { border-color: rgba(240,92,107,0.32); background: rgba(240,92,107,0.05); color: var(--sell); }
+
+.sb-left { display: flex; align-items: center; gap: 20px; }
+
+.sb-icon {
+  width: 62px; height: 62px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid currentColor;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.7rem;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.sb-meta { color: var(--text); }
+.sb-ticker { font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.16em; color: var(--text-dim); margin-bottom: 4px; }
+.sb-name { font-family: 'DM Serif Display', serif; font-size: 1.5rem; letter-spacing: -0.02em; margin-bottom: 6px; }
+.sb-rec { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.06em; }
+
+.sb-right { text-align: right; color: var(--text); }
+.sb-price { font-family: 'DM Serif Display', serif; font-size: 2.6rem; letter-spacing: -0.04em; line-height: 1; }
+.sb-change { font-family: 'DM Mono', monospace; font-size: 0.8rem; margin-top: 6px; }
+
+.pos { color: var(--buy); }
+.neg { color: var(--sell); }
+
+/* ─── Section Title ─── */
+.sec-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.sec-title span {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sec-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ─── Stats Grid ─── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.stat-card:hover {
+  border-color: var(--border2);
+  transform: translateY(-1px);
+}
+
+.stat-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.stat-val {
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* ─── Signals List ─── */
+.signals-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+}
+
+.signals-card h3 {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.sig-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  line-height: 1.4;
+}
+
+.sig-item:last-child { border-bottom: none; }
+
+.sig-bullet {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ─── Period Tabs ─── */
+.period-tabs {
+  display: flex;
+  gap: 3px;
+  background: var(--surface2);
+  border-radius: 10px;
+  padding: 4px;
+  width: fit-content;
+  margin-bottom: 14px;
+}
+
+.ptab {
+  padding: 6px 18px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.06em;
+}
+
+.ptab.active {
+  background: var(--surface3);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+
+/* ─── Charts Grid ─── */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 22px;
+}
+
+.chart-card h3 {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.chart-wrap { position: relative; }
+
+/* ─── Days Grid ─── */
+.days-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.day-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 10px;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.day-card.best {
+  border-color: rgba(45,212,160,0.4);
+  background: rgba(45,212,160,0.04);
+}
+
+.day-card:hover { transform: translateY(-2px); }
+
+.day-name { font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; color: var(--text-dim); margin-bottom: 7px; }
+.day-ret  { font-size: 1.05rem; font-weight: 700; }
+.day-pct  { font-size: 0.65rem; color: var(--text-muted); margin-top: 4px; font-family: 'DM Mono', monospace; }
+.day-star { font-size: 0.58rem; color: var(--buy); margin-top: 5px; font-family: 'DM Mono', monospace; letter-spacing: 0.06em; }
+
+/* ─── Volume Card ─── */
+.vol-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 22px;
+  margin-bottom: 14px;
+}
+
+.vol-card h3 {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+/* ─── Monthly Bars ─── */
+.month-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 60px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+
+.month-name { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--text-dim); }
+.month-track { height: 5px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+.month-fill { height: 100%; border-radius: 3px; transition: width 0.7s cubic-bezier(.4,0,.2,1); }
+.month-val { font-family: 'DM Mono', monospace; font-size: 0.68rem; text-align: right; }
+
+/* ─── Score Gauge ─── */
+.gauge-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 0 4px;
+}
+
+.gauge-track {
+  flex: 1;
+  height: 8px;
+  background: var(--surface3);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+.gauge-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.8s cubic-bezier(.4,0,.2,1);
+}
+
+.gauge-label { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--text-muted); white-space: nowrap; }
+
+/* ─── Footer ─── */
+footer {
+  border-top: 1px solid var(--border);
+  margin-top: 64px;
+  padding: 36px 0;
+  text-align: center;
+}
+
+footer p {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  line-height: 2;
+}
+
+footer strong { color: var(--accent); font-weight: 400; }
+
+/* ─── Responsive ─── */
+@media (max-width: 900px) {
+  .search-row { grid-template-columns: 1fr 1fr; }
+  .btn-analyze { grid-column: 1 / -1; }
+  .charts-grid { grid-template-columns: 1fr; }
+  .days-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .search-row { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 2.4rem; }
+  .sb-left { flex-direction: column; align-items: flex-start; }
+  .signal-banner { flex-direction: column; }
+  .sb-right { text-align: left; }
+  .days-grid { grid-template-columns: repeat(2, 1fr); }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ─── Scroll animation ─── */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.reveal.in { opacity: 1; transform: translateY(0); }
+
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <a class="logo" href="#">
+        <span class="logo-word">Imóvel<em>Invest</em></span>
+        <span class="logo-tag">Análise Técnica</span>
+      </a>
+      <div class="header-right">
+        <span class="synthetic-badge">⚡ Dados Sintéticos</span>
+        <div class="live-pill"><div class="live-dot"></div>SIMULADOR ATIVO</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Main -->
+<main>
+<div class="container">
+
+  <!-- Hero -->
+  <div class="hero">
+    <p class="hero-kicker">Plataforma de Análise Imobiliária</p>
+    <h1>O momento certo<br><em>para investir</em></h1>
+    <p class="hero-sub">Analise FIIs e REITs com indicadores técnicos avançados — RSI, MACD e Bandas de Bollinger — para identificar as melhores oportunidades de entrada.</p>
+  </div>
+
+  <!-- Search Panel -->
+  <div class="search-panel">
+    <div class="search-row">
+      <div class="field">
+        <label class="field-label">FIIs Brasileiros</label>
+        <select id="selFII" onchange="fillSel(this,'fii')">
+          <option value="">Selecionar FII...</option>
+          <option value="KNRI11">KNRI11 — Kinea Renda Imob.</option>
+          <option value="HGLG11">HGLG11 — CSHG Logística</option>
+          <option value="XPML11">XPML11 — XP Malls</option>
+          <option value="VISC11">VISC11 — Vinci Shopping</option>
+          <option value="BTLG11">BTLG11 — BTG Logística</option>
+          <option value="BRCO11">BRCO11 — Bresco Logística</option>
+          <option value="ALZR11">ALZR11 — Alianza Trust</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">REITs Americanos</label>
+        <select id="selREIT" onchange="fillSel(this,'reit')">
+          <option value="">Selecionar REIT...</option>
+          <option value="O_REIT">O — Realty Income Corp</option>
+          <option value="PLD">PLD — Prologis Inc</option>
+          <option value="AMT">AMT — American Tower</option>
+          <option value="SPG">SPG — Simon Property</option>
+          <option value="WELL">WELL — Welltower</option>
+          <option value="PSA">PSA — Public Storage</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">Ou digite o código</label>
+        <input type="text" id="tickerInput" placeholder="Ex: KNRI11, HGLG11, O..." onkeydown="if(event.key==='Enter')run()">
+      </div>
+      <button class="btn-analyze" onclick="run()">Analisar →</button>
+    </div>
+    <div class="quick-row">
+      <span class="quick-label">Acesso rápido:</span>
+      <span class="chip" onclick="quick('KNRI11')">KNRI11</span>
+      <span class="chip" onclick="quick('HGLG11')">HGLG11</span>
+      <span class="chip" onclick="quick('XPML11')">XPML11</span>
+      <span class="chip" onclick="quick('VISC11')">VISC11</span>
+      <span class="chip" onclick="quick('BTLG11')">BTLG11</span>
+      <span class="chip" onclick="quick('O_REIT')">Realty O</span>
+      <span class="chip" onclick="quick('PLD')">PLD</span>
+      <span class="chip" onclick="quick('AMT')">AMT</span>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard">
+
+    <!-- Signal Banner -->
+    <div class="signal-banner sb-neutral reveal" id="sigBanner">
+      <div class="sb-left">
+        <div class="sb-icon" id="sigIcon">📊</div>
+        <div class="sb-meta">
+          <div class="sb-ticker" id="sigTicker">—</div>
+          <div class="sb-name" id="sigName">—</div>
+          <div class="sb-rec" id="sigRec">—</div>
+        </div>
+      </div>
+      <div class="sb-right">
+        <div class="sb-price" id="sigPrice">—</div>
+        <div class="sb-change" id="sigChange">—</div>
+      </div>
+    </div>
+
+    <!-- Score Gauge -->
+    <div class="reveal" id="gaugeSection">
+      <div class="gauge-row">
+        <span class="gauge-label">EVITAR</span>
+        <div class="gauge-track">
+          <div class="gauge-fill" id="gaugeFill" style="width:50%;background:var(--neutral)"></div>
+        </div>
+        <span class="gauge-label">COMPRAR</span>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="sec-title reveal"><span>Indicadores</span></div>
+    <div class="stats-grid reveal" id="statsGrid">
+      <div class="stat-card"><div class="stat-label">RSI (14)</div><div class="stat-val" id="stRSI">—</div></div>
+      <div class="stat-card"><div class="stat-label">Score de Compra</div><div class="stat-val" id="stScore">—</div></div>
+      <div class="stat-card"><div class="stat-label">Variação 1 Dia</div><div class="stat-val" id="st1d">—</div></div>
+      <div class="stat-card"><div class="stat-label">Variação 30 Dias</div><div class="stat-val" id="st30d">—</div></div>
+      <div class="stat-card"><div class="stat-label">Dividend Yield</div><div class="stat-val" id="stDY">—</div></div>
+      <div class="stat-card"><div class="stat-label">Máx. 52 Semanas</div><div class="stat-val" id="stHi">—</div></div>
+      <div class="stat-card"><div class="stat-label">Mín. 52 Semanas</div><div class="stat-val" id="stLo">—</div></div>
+      <div class="stat-card"><div class="stat-label">Retorno no Período</div><div class="stat-val" id="stYTD">—</div></div>
+    </div>
+
+    <!-- Signals -->
+    <div class="signals-card reveal">
+      <h3>Análise Técnica — Sinais Detectados</h3>
+      <div id="sigList"></div>
+    </div>
+
+    <!-- Price Chart -->
+    <div class="sec-title reveal"><span>Gráfico de Preços</span></div>
+    <div class="period-tabs reveal">
+      <button class="ptab active" onclick="switchPeriod(90,this)">3M</button>
+      <button class="ptab" onclick="switchPeriod(180,this)">6M</button>
+      <button class="ptab active-default" onclick="switchPeriod(365,this)">1A</button>
+      <button class="ptab" onclick="switchPeriod(500,this)">2A</button>
+    </div>
+
+    <div class="charts-grid reveal">
+      <div class="chart-card">
+        <h3>Preço · MM20 · Bandas de Bollinger</h3>
+        <div class="chart-wrap" style="height:280px"><canvas id="priceChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Performance Mensal Histórica</h3>
+        <div id="monthBars"></div>
+      </div>
+    </div>
+
+    <!-- Days -->
+    <div class="sec-title reveal"><span>Melhor Dia da Semana para Comprar</span></div>
+    <div class="days-grid reveal" id="daysGrid"></div>
+
+    <!-- Volume -->
+    <div class="vol-card reveal">
+      <h3>Volume de Negociação — Últimos 60 dias</h3>
+      <div class="chart-wrap" style="height:140px"><canvas id="volChart"></canvas></div>
+    </div>
+
+  </div><!-- /dashboard -->
+
+</div>
+</main>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <p>
+      <strong>ImóvelInvest</strong> — Plataforma de análise técnica para ativos imobiliários<br>
+      Todos os dados exibidos são <strong>sintéticos e simulados</strong>, gerados algoritmicamente para fins demonstrativos.<br>
+      Esta análise não constitui recomendação de investimento. Consulte um assessor financeiro qualificado.
+    </p>
+  </div>
+</footer>
+
+<script>
+/* ══════════════════════════════════════════════
+   ASSET DEFINITIONS
+══════════════════════════════════════════════ */
+const ASSETS = {
+  KNRI11: { name:'Kinea Renda Imobiliária',  base:122, vol:.0075, trend:.00020, dy:7.2,  cur:'R$', seed:1101 },
+  HGLG11: { name:'CSHG Logística',           base:158, vol:.0068, trend:.00028, dy:8.1,  cur:'R$', seed:1102 },
+  XPML11: { name:'XP Malls',                  base:97,  vol:.0115, trend:-.00012,dy:9.4, cur:'R$', seed:1103 },
+  VISC11: { name:'Vinci Shopping Centers',    base:110, vol:.0088, trend:.00010, dy:8.8,  cur:'R$', seed:1104 },
+  BTLG11: { name:'BTG Pactual Logística',     base:100, vol:.0095, trend:.00035, dy:7.9,  cur:'R$', seed:1105 },
+  BRCO11: { name:'Bresco Logística',          base:88,  vol:.0082, trend:.00018, dy:8.4,  cur:'R$', seed:1106 },
+  ALZR11: { name:'Alianza Trust Renda',       base:115, vol:.0072, trend:.00008, dy:7.6,  cur:'R$', seed:1107 },
+  O_REIT: { name:'Realty Income Corp',        base:55,  vol:.0072, trend:.00010, dy:5.8,  cur:'$',  seed:2001 },
+  PLD:    { name:'Prologis Inc',              base:115, vol:.0108, trend:.00048, dy:3.2,  cur:'$',  seed:2002 },
+  AMT:    { name:'American Tower Corp',       base:182, vol:.0090, trend:-.00018,dy:2.9, cur:'$',  seed:2003 },
+  SPG:    { name:'Simon Property Group',      base:148, vol:.0098, trend:.00022, dy:6.1,  cur:'$',  seed:2004 },
+  WELL:   { name:'Welltower Inc',             base:94,  vol:.0082, trend:.00030, dy:3.8,  cur:'$',  seed:2005 },
+  PSA:    { name:'Public Storage',            base:290, vol:.0075, trend:.00015, dy:4.4,  cur:'$',  seed:2006 },
+};
+
+/* ══════════════════════════════════════════════
+   SEEDED RNG
+══════════════════════════════════════════════ */
+function rng(s){ return ()=>{ s=(s*1664525+1013904223)>>>0; return s/0xffffffff; }; }
+
+/* ══════════════════════════════════════════════
+   PRICE GENERATION
+══════════════════════════════════════════════ */
+function genPrices(key, days=500){
+  const a = ASSETS[key], r = rng(a.seed);
+  const prices=[], vols=[];
+  let p = a.base * (0.82 + r()*0.12);
+
+  for(let i=0; i<days; i++){
+    // manufactured dip (days 80-130) and recovery (160-200) for visual signal interest
+    const dip   = (i>80  && i<130) ? -0.0012 : 0;
+    const boost = (i>200 && i<250) ?  0.0020 : 0;
+    const noise = (r()-0.5)*2 * a.vol;
+    p *= (1 + a.trend + dip + boost + noise);
+    p = Math.max(p, a.base*0.55);
+    prices.push( parseFloat(p.toFixed(2)) );
+    // volume spikes during dip and recovery
+    const volBase = 60000 + r()*180000;
+    const volSpike= (i>80 && i<130) ? 1.8 : (i>200 && i<250) ? 1.4 : 1;
+    vols.push( Math.floor(volBase * volSpike) );
+  }
+  return { prices, vols };
+}
+
+/* ══════════════════════════════════════════════
+   DATES (business days only)
+══════════════════════════════════════════════ */
+function genDates(days=500){
+  const dates=[];
+  const end=new Date(2026,2,31);
+  let d=new Date(end);
+  let added=0;
+  while(added < days+60){
+    if(d.getDay()!==0 && d.getDay()!==6){ dates.unshift(new Date(d)); added++; }
+    d.setDate(d.getDate()-1);
+  }
+  return dates.slice(0, days);
+}
+
+/* ══════════════════════════════════════════════
+   TECHNICAL INDICATORS
+══════════════════════════════════════════════ */
+function calcRSI(prices, per=14){
+  const out=[];
+  for(let i=0;i<prices.length;i++){
+    if(i<per){ out.push(null); continue; }
+    let g=0,l=0;
+    for(let j=i-per+1;j<=i;j++){
+      const d=prices[j]-prices[j-1];
+      d>0 ? g+=d : l-=d;
+    }
+    g/=per; l/=per;
+    out.push( l===0 ? 100 : parseFloat((100-(100/(1+g/l))).toFixed(2)) );
+  }
+  return out;
+}
+
+function calcMA(prices, p){
+  return prices.map((_,i)=>{
+    if(i<p-1) return null;
+    return parseFloat((prices.slice(i-p+1,i+1).reduce((a,b)=>a+b,0)/p).toFixed(2));
+  });
+}
+
+function calcBB(prices, p=20){
+  const up=[],lo=[];
+  for(let i=0;i<prices.length;i++){
+    if(i<p-1){ up.push(null); lo.push(null); continue; }
+    const sl=prices.slice(i-p+1,i+1);
+    const m=sl.reduce((a,b)=>a+b,0)/p;
+    const std=Math.sqrt(sl.reduce((a,b)=>a+(b-m)**2,0)/p);
+    up.push( parseFloat((m+2*std).toFixed(2)) );
+    lo.push( parseFloat((m-2*std).toFixed(2)) );
+  }
+  return { up, lo };
+}
+
+function calcMACD(prices, f=12, s=26, sig=9){
+  const ema=(arr,span)=>{
+    const k=2/(span+1); let e=arr[0]; const out=[];
+    arr.forEach(v=>{ e=v*k+e*(1-k); out.push(parseFloat(e.toFixed(4))); });
+    return out;
+  };
+  const fast=ema(prices,f), slow=ema(prices,s);
+  const macd=fast.map((v,i)=>parseFloat((v-slow[i]).toFixed(4)));
+  const sigLine=ema(macd,sig);
+  const hist=macd.map((v,i)=>parseFloat((v-sigLine[i]).toFixed(4)));
+  return { macd, sigLine, hist };
+}
+
+/* ══════════════════════════════════════════════
+   FULL ANALYSIS
+══════════════════════════════════════════════ */
+function analyze(key, period=365){
+  const BUF=60;
+  const { prices, vols } = genPrices(key, period+BUF);
+  const dates = genDates(period+BUF);
+  const N = Math.min(prices.length, dates.length);
+  const p=prices.slice(0,N), v=vols.slice(0,N), d=dates.slice(0,N);
+
+  const rsi=calcRSI(p);
+  const { up, lo } = calcBB(p);
+  const { hist } = calcMACD(p);
+  const ma20=calcMA(p,20);
+  const ma50=calcMA(p,50);
+
+  const L=N-1;
+  const pNow=p[L], rsiNow=rsi[L]||50;
+  const loNow=lo[L], upNow=up[L];
+  const histNow=hist[L], histPrev=hist[L-1]||0;
+  const ma20Now=ma20[L], ma50Now=ma50[L];
+
+  let score=0;
+  const signals=[];
+
+  // RSI
+  if(rsiNow<30)       { score+=30; signals.push({t:`RSI sobrevendido (${rsiNow}) — excelente zona de entrada`,c:'var(--buy)'}); }
+  else if(rsiNow<45)  { score+=20; signals.push({t:`RSI baixo (${rsiNow}) — possível oportunidade de compra`,c:'var(--buy)'}); }
+  else if(rsiNow>70)  { score-=20; signals.push({t:`RSI sobrecomprado (${rsiNow}) — ativo esticado, cautela`,c:'var(--sell)'}); }
+  else                 { score+=5;  signals.push({t:`RSI neutro (${rsiNow}) — sem sinal claro no momento`,c:'var(--neutral)'}); }
+
+  // MACD
+  const { macd, sigLine } = calcMACD(p);
+  if(macd[L]>sigLine[L] && histNow>0) { score+=25; signals.push({t:'MACD acima da linha de sinal — tendência de alta confirmada',c:'var(--buy)'}); }
+  else if(macd[L]<sigLine[L] && histNow<0) { score-=15; signals.push({t:'MACD abaixo do sinal — pressão vendedora presente',c:'var(--sell)'}); }
+  if(histPrev<0 && histNow>0) { score+=20; signals.push({t:'Cruzamento MACD altista — sinal de entrada detectado!',c:'var(--buy)'}); }
+
+  // Bollinger
+  if(loNow && pNow<=loNow)   { score+=25; signals.push({t:'Preço tocando banda inferior de Bollinger — zona de sobrevenda',c:'var(--buy)'}); }
+  else if(upNow && pNow>=upNow){ score-=15; signals.push({t:'Preço na banda superior de Bollinger — possível reversão',c:'var(--sell)'}); }
+  else if(loNow && upNow){
+    const bp=((pNow-loNow)/(upNow-loNow)*100).toFixed(0);
+    signals.push({t:`Preço em ${bp}% dentro das bandas de Bollinger — neutro`,c:'var(--neutral)'});
+  }
+
+  // MA
+  if(ma20Now){ if(pNow>ma20Now){ score+=10; signals.push({t:'Preço acima da MM20 — tendência de curto prazo positiva',c:'var(--buy)'}); }
+               else             { score-=10; signals.push({t:'Preço abaixo da MM20 — tendência de curto prazo negativa',c:'var(--sell)'}); } }
+  if(ma50Now){ if(pNow>ma50Now){ score+=10; signals.push({t:'Preço acima da MM50 — força de médio prazo confirmada',c:'var(--buy)'}); } }
+
+  score = Math.max(-50, Math.min(100, score));
+  let signal, color;
+  if(score>=60)       { signal='COMPRAR AGORA';    color='buy'; }
+  else if(score>=30)  { signal='BOA OPORTUNIDADE'; color='watch'; }
+  else if(score>=0)   { signal='AGUARDAR';          color='neutral'; }
+  else if(score>=-20) { signal='CAUTELA';           color='caution'; }
+  else                { signal='EVITAR';            color='sell'; }
+
+  // Day-of-week
+  const DAY_NAMES=['Segunda','Terça','Quarta','Quinta','Sexta'];
+  const daySums={}, dayPos={}, dayCnt={};
+  d.forEach((dt,i)=>{ if(i===0) return; const dow=dt.getDay(); if(dow===0||dow===6) return;
+    const nm=DAY_NAMES[dow-1], ret=(p[i]-p[i-1])/p[i-1]*100;
+    daySums[nm]=(daySums[nm]||0)+ret; dayPos[nm]=(dayPos[nm]||0)+(ret>0?1:0); dayCnt[nm]=(dayCnt[nm]||0)+1;
+  });
+  const dayStats={};
+  DAY_NAMES.forEach(nm=>{ if(dayCnt[nm]) dayStats[nm]={ avg:+(daySums[nm]/dayCnt[nm]).toFixed(3), pct:+(dayPos[nm]/dayCnt[nm]*100).toFixed(1) }; });
+
+  // Monthly
+  const MN={1:'Jan',2:'Fev',3:'Mar',4:'Abr',5:'Mai',6:'Jun',7:'Jul',8:'Ago',9:'Set',10:'Out',11:'Nov',12:'Dez'};
+  const mS={},mC={};
+  d.forEach((dt,i)=>{ if(i===0) return; const m=dt.getMonth()+1, ret=(p[i]-p[i-1])/p[i-1]*100;
+    mS[m]=(mS[m]||0)+ret; mC[m]=(mC[m]||0)+1; });
+  const monthly={};
+  Object.keys(mS).sort((a,b)=>+a-+b).forEach(m=>{ monthly[MN[+m]]=parseFloat((mS[m]/mC[m]).toFixed(3)); });
+
+  const SHOW=180, VSHOW=60;
+  return {
+    name:ASSETS[key].name, cur:ASSETS[key].cur, dy:ASSETS[key].dy,
+    price:p[L], p1d:+((p[L]/p[L-1]-1)*100).toFixed(2), p30d:+((p[L]/p[L-30]-1)*100).toFixed(2),
+    pYTD:+((p[L]/p[0]-1)*100).toFixed(2),
+    hi:+Math.max(...p).toFixed(2), lo52:+Math.min(...p).toFixed(2),
+    rsi:+rsiNow.toFixed(1), score, signal, color, signals:signals.slice(0,6),
+    chartDates: d.slice(-SHOW).map(x=>x.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})),
+    chartPrices: p.slice(-SHOW),
+    chartMA20:   ma20.slice(-SHOW),
+    chartBBup:   up.slice(-SHOW),
+    chartBBlo:   lo.slice(-SHOW),
+    volDates: d.slice(-VSHOW).map(x=>x.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})),
+    volData:  v.slice(-VSHOW),
+    dayStats, monthly
+  };
+}
+
+/* ══════════════════════════════════════════════
+   CHART INSTANCES
+══════════════════════════════════════════════ */
+let PC=null, VC=null;
+
+function drawPrice(data){
+  if(PC){ PC.destroy(); PC=null; }
+  const ctx=document.getElementById('priceChart').getContext('2d');
+  const dark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const g=ctx.createLinearGradient(0,0,0,280);
+  g.addColorStop(0,'rgba(200,169,110,0.28)'); g.addColorStop(1,'rgba(200,169,110,0)');
+  PC=new Chart(ctx,{
+    type:'line',
+    data:{ labels:data.chartDates, datasets:[
+      { label:'Preço',    data:data.chartPrices, borderColor:'#c8a96e', backgroundColor:g,                      borderWidth:2, fill:true,  tension:.35, pointRadius:0, pointHoverRadius:4 },
+      { label:'MM20',     data:data.chartMA20,   borderColor:'#5c8fff', backgroundColor:'transparent',           borderWidth:1.5, fill:false, tension:.35, pointRadius:0, borderDash:[5,4] },
+      { label:'BB +2σ',   data:data.chartBBup,   borderColor:'rgba(240,92,107,0.5)', backgroundColor:'transparent', borderWidth:1, fill:false, tension:.35, pointRadius:0 },
+      { label:'BB −2σ',   data:data.chartBBlo,   borderColor:'rgba(45,212,160,0.5)', backgroundColor:'transparent', borderWidth:1, fill:false, tension:.35, pointRadius:0 },
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      interaction:{ mode:'index', intersect:false },
+      plugins:{
+        legend:{ labels:{ color:dark?'#7a8494':'#888', font:{size:10}, boxWidth:10, padding:14 } },
+        tooltip:{ backgroundColor:dark?'#10141a':'#fff', borderColor:'rgba(128,128,128,0.15)', borderWidth:1,
+          titleColor:dark?'#7a8494':'#666', bodyColor:dark?'#e4e8f0':'#333',
+          bodyFont:{size:11}, titleFont:{size:10},
+          callbacks:{ label:c=>`${c.dataset.label}: ${data.cur} ${c.parsed.y!=null?c.parsed.y.toFixed(2):'—'}` } }
+      },
+      scales:{
+        x:{ grid:{color:dark?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.04)'}, ticks:{color:dark?'#7a8494':'#999', font:{size:9}, maxTicksLimit:9, autoSkip:true} },
+        y:{ grid:{color:dark?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.04)'}, ticks:{color:dark?'#7a8494':'#999', font:{size:9}, callback:v=>`${data.cur}${v.toFixed(0)}`} }
+      }
+    }
+  });
+}
+
+function drawVol(data){
+  if(VC){ VC.destroy(); VC=null; }
+  const ctx=document.getElementById('volChart').getContext('2d');
+  const dark=matchMedia('(prefers-color-scheme:dark)').matches;
+  VC=new Chart(ctx,{
+    type:'bar',
+    data:{ labels:data.volDates, datasets:[{
+      label:'Volume', data:data.volData,
+      backgroundColor:'rgba(92,143,255,0.38)', borderRadius:2, borderSkipped:false
+    }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false},
+        tooltip:{ backgroundColor:dark?'#10141a':'#fff', borderColor:'rgba(128,128,128,0.15)', borderWidth:1,
+          bodyColor:dark?'#e4e8f0':'#333', bodyFont:{size:11},
+          callbacks:{ label:c=>`Vol: ${Math.round(c.parsed.y).toLocaleString('pt-BR')}` } }
+      },
+      scales:{
+        x:{ grid:{display:false}, ticks:{color:dark?'#7a8494':'#999', font:{size:9}, maxTicksLimit:9} },
+        y:{ grid:{color:dark?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.04)'}, ticks:{color:dark?'#7a8494':'#999', font:{size:9}, callback:v=>`${(v/1000).toFixed(0)}k`} }
+      }
+    }
+  });
+}
+
+function drawMonthly(monthly){
+  const vals=Object.values(monthly).map(Number);
+  const mx=Math.max(...vals.map(Math.abs),0.001);
+  document.getElementById('monthBars').innerHTML=Object.entries(monthly).map(([m,v])=>{
+    const vn=+v, c=vn>=0?'var(--buy)':'var(--sell)', w=(Math.abs(vn)/mx*100).toFixed(1);
+    return`<div class="month-row">
+      <span class="month-name">${m}</span>
+      <div class="month-track"><div class="month-fill" style="width:${w}%;background:${c}"></div></div>
+      <span class="month-val" style="color:${c}">${vn>=0?'+':''}${vn.toFixed(2)}%</span>
+    </div>`;
+  }).join('');
+}
+
+function drawDays(ds){
+  const best=Object.entries(ds).sort((a,b)=>(b[1].avg+b[1].pct*.4)-(a[1].avg+a[1].pct*.4))[0]?.[0];
+  document.getElementById('daysGrid').innerHTML=Object.entries(ds).map(([d,s])=>{
+    const c=s.avg>=0?'var(--buy)':'var(--sell)', isBest=d===best;
+    return`<div class="day-card${isBest?' best':''}">
+      <div class="day-name">${d}</div>
+      <div class="day-ret" style="color:${c}">${s.avg>=0?'+':''}${s.avg}%</div>
+      <div class="day-pct">${s.pct}% positivos</div>
+      ${isBest?'<div class="day-star">★ Melhor dia</div>':''}
+    </div>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════════════════
+   RENDER DASHBOARD
+══════════════════════════════════════════════ */
+const ICONS={buy:'🚀',watch:'👁️',neutral:'⏸️',caution:'⚠️',sell:'🛑'};
+const COLOR_VARS={buy:'var(--buy)',watch:'var(--watch)',neutral:'var(--neutral)',caution:'var(--caution)',sell:'var(--sell)'};
+
+function renderDash(key, data){
+  const { cur, name, price, p1d, p30d, pYTD, rsi, score, signal, color, signals, hi, lo52, dy } = data;
+
+  // Signal banner
+  document.getElementById('sigBanner').className = `signal-banner sb-${color} reveal in`;
+  document.getElementById('sigIcon').textContent  = ICONS[color]||'📊';
+  document.getElementById('sigTicker').textContent = key.replace('_REIT','') + ' · DEMO';
+  document.getElementById('sigName').textContent  = name;
+  document.getElementById('sigRec').textContent   = signal;
+  document.getElementById('sigRec').style.color   = COLOR_VARS[color];
+  document.getElementById('sigPrice').textContent = `${cur} ${price.toFixed(2)}`;
+  const chgEl=document.getElementById('sigChange');
+  chgEl.textContent=`${p1d>=0?'+':''}${p1d}% hoje`;
+  chgEl.className=`sb-change ${p1d>=0?'pos':'neg'}`;
+
+  // Gauge
+  const pct = ((score+50)/150*100).toFixed(1);
+  document.getElementById('gaugeFill').style.width=`${pct}%`;
+  document.getElementById('gaugeFill').style.background=COLOR_VARS[color];
+
+  // Stats
+  const set=(id,val,col)=>{ const el=document.getElementById(id); el.textContent=val; el.style.color=col||''; };
+  set('stRSI', rsi.toFixed(1), rsi<30?'var(--buy)':rsi>70?'var(--sell)':'');
+  set('stScore', `${score>0?'+':''}${score}/100`, score>=30?'var(--buy)':score<=-20?'var(--sell)':'');
+  set('st1d',  `${p1d>=0?'+':''}${p1d}%`,   p1d>=0?'var(--buy)':'var(--sell)');
+  set('st30d', `${p30d>=0?'+':''}${p30d}%`, p30d>=0?'var(--buy)':'var(--sell)');
+  set('stDY',  dy?`${dy}%`:'—');
+  set('stHi',  `${cur} ${hi.toFixed(2)}`);
+  set('stLo',  `${cur} ${lo52.toFixed(2)}`);
+  set('stYTD', `${pYTD>=0?'+':''}${pYTD.toFixed(2)}%`, pYTD>=0?'var(--buy)':'var(--sell)');
+
+  // Signals
+  document.getElementById('sigList').innerHTML = signals.map(s=>
+    `<div class="sig-item"><div class="sig-bullet" style="background:${s.c}"></div>${s.t}</div>`
+  ).join('');
+
+  // Charts
+  drawPrice(data);
+  drawVol(data);
+  drawMonthly(data.monthly);
+  drawDays(data.dayStats);
+}
+
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+let curKey='KNRI11', curPeriod=365;
+
+function run(){
+  const raw = document.getElementById('tickerInput').value.trim().toUpperCase() || curKey;
+  const key = raw in ASSETS ? raw : (raw.replace('.SA','') in ASSETS ? raw.replace('.SA','') : null);
+  if(!key){ alert('Ativo não encontrado na base de dados sintéticos.\nTente: KNRI11, HGLG11, XPML11, VISC11, BTLG11, O_REIT, PLD, AMT, SPG, WELL, PSA'); return; }
+  curKey=key;
+  const data=analyze(key, curPeriod);
+  renderDash(key, data);
+  document.getElementById('dashboard').classList.add('show');
+  setTimeout(()=>{ document.getElementById('dashboard').scrollIntoView({behavior:'smooth',block:'start'}); },80);
+
+  // update chips highlight
+  document.querySelectorAll('.chip').forEach(c=> c.classList.toggle('active', c.textContent.trim().replace(' ','_')===key || c.onclick?.toString().includes(`'${key}'`)));
+}
+
+function quick(key){
+  curKey=key;
+  document.getElementById('tickerInput').value=key.replace('_REIT','');
+  document.getElementById('selFII').value=key in {'KNRI11':1,'HGLG11':1,'XPML11':1,'VISC11':1,'BTLG11':1,'BRCO11':1,'ALZR11':1}?key:'';
+  document.getElementById('selREIT').value=key in {'O_REIT':1,'PLD':1,'AMT':1,'SPG':1,'WELL':1,'PSA':1}?key:'';
+  run();
+}
+
+function fillSel(sel, type){
+  if(!sel.value) return;
+  curKey=sel.value;
+  document.getElementById('tickerInput').value=sel.value.replace('_REIT','');
+  if(type==='fii') document.getElementById('selREIT').value='';
+  else document.getElementById('selFII').value='';
+  run();
+}
+
+function switchPeriod(p, btn){
+  document.querySelectorAll('.ptab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  curPeriod=p;
+  const data=analyze(curKey,p);
+  drawPrice(data);
+  drawVol(data);
+  drawMonthly(data.monthly);
+  drawDays(data.dayStats);
+}
+
+/* ══════════════════════════════════════════════
+   SCROLL REVEAL
+══════════════════════════════════════════════ */
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('in'); });
+},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+/* ══════════════════════════════════════════════
+   BOOT — auto-load first asset
+══════════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded',()=>quick('KNRI11'));
+</script>
+</body>
+</html>
